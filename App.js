@@ -1,20 +1,74 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import * as React from "react";
+import { Provider as PaperProvider, Appbar } from "react-native-paper";
+import { NavigationContainer } from "@react-navigation/native";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 
-export default function App() {
+import Home from "./pages/Home";
+import Produtos from "./pages/Produtos";
+import AdicionarProduto from "./pages/AdicionarProduto";
+import Contato from "./pages/Contato";
+
+const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
+
+function Tabs() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarStyle: { backgroundColor: "#000" },
+        tabBarActiveTintColor: "#FFA500",
+        tabBarInactiveTintColor: "gray",
+        tabBarIcon: ({ color, size }) => {
+          let iconName;
+          if (route.name === "Home") iconName = "home";
+          else if (route.name === "Produtos") iconName = "food";
+          else if (route.name === "Contato") iconName = "phone";
+
+          return <Icon name={iconName} size={size} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen name="Home" component={Home} />
+      <Tab.Screen name="Produtos" component={Produtos} />
+      <Tab.Screen name="Contato" component={Contato} />
+    </Tab.Navigator>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  return (
+    <PaperProvider>
+      <NavigationContainer>
+        <Stack.Navigator>
+          <Stack.Screen
+            name="Tabs"
+            component={Tabs}
+            options={{
+              header: () => (
+                <Appbar.Header style={{ backgroundColor: "#000" }}>
+                  <Appbar.Content
+                    title="Comidas Jesus"
+                    titleStyle={{ color: "#FFA500", fontWeight: "bold" }}
+                  />
+                </Appbar.Header>
+              ),
+            }}
+          />
+
+          <Stack.Screen
+            name="AdicionarProduto"
+            component={AdicionarProduto}
+            options={{
+              headerStyle: { backgroundColor: "#000" },
+              headerTintColor: "#FFA500",
+              title: "Adicionar Produto",
+            }}
+          />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </PaperProvider>
+  );
+}

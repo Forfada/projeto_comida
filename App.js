@@ -9,6 +9,7 @@ import Home from "./pages/Home";
 import Produtos from "./pages/Produtos";
 import AdicionarProduto from "./pages/AdicionarProduto";
 import Contato from "./pages/Contato";
+import SplashScreen from "./pages/SplashScreen";
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -42,7 +43,12 @@ export default function App() {
   return (
     <PaperProvider>
       <NavigationContainer>
-        <Stack.Navigator>
+        <Stack.Navigator initialRouteName="Splash">
+          <Stack.Screen
+            name="Splash"
+            component={SplashScreen}
+            options={{ headerShown: false }}
+          />
           <Stack.Screen
             name="Tabs"
             component={Tabs}
@@ -57,7 +63,6 @@ export default function App() {
               ),
             }}
           />
-
           <Stack.Screen
             name="AdicionarProduto"
             component={AdicionarProduto}

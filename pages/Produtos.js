@@ -17,9 +17,47 @@ export default function Produtos({ navigation }) {
     {
       id: "3",
       nome: "Sushi",
-      imagem: "https://i.ibb.co/93F82dd/lasanha.jpg",
+      imagem: "../assets/comidas/sushi.jpg",
+    },
+    {
+      id: "4",
+      nome: "Pizza de Calabresa",
+      imagem: "https://i.ibb.co/t4bJjmr/pizza.jpg",
+    },
+    {
+      id: "5",
+      nome: "Hambúrguer Artesanal",
+      imagem: "https://i.ibb.co/1RBm6Sz/hamburguer.jpg",
+    },
+    {
+      id: "6",
+      nome: "Sushi",
+      imagem: "../assets/comidas/sushi.jpg",
+    },
+    {
+      id: "7",
+      nome: "Pizza de Calabresa",
+      imagem: "https://i.ibb.co/t4bJjmr/pizza.jpg",
+    },
+    {
+      id: "8",
+      nome: "Hambúrguer Artesanal",
+      imagem: "https://i.ibb.co/1RBm6Sz/hamburguer.jpg",
+    },
+    {
+      id: "9",
+      nome: "Sushi",
+      imagem: "../assets/comidas/sushi.jpg",
     },
   ]);
+  const [pagina, setPagina] = useState(1);
+  const itensPorPagina = 5;
+
+  const totalPaginas = Math.ceil(produtos.length / itensPorPagina);
+  const produtosPaginados = produtos.slice(
+    (pagina - 1) * itensPorPagina,
+    pagina * itensPorPagina
+  );
 
   const excluirProduto = (id) => {
     Alert.alert("Confirmar exclusão", "Deseja realmente excluir este produto?", [
@@ -37,7 +75,7 @@ export default function Produtos({ navigation }) {
       <Text style={styles.title}>🍽️ Cardápio</Text>
 
       <FlatList
-        data={produtos}
+        data={produtosPaginados}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <Card style={styles.card}>
@@ -68,6 +106,31 @@ export default function Produtos({ navigation }) {
             />
           </Card>
         )}
+        ListFooterComponent={
+          <View style={styles.pagination}>
+            <Button
+              mode="outlined"
+              disabled={pagina === 1}
+              onPress={() => setPagina(pagina - 1)}
+              style={styles.pageBtn}
+              labelStyle={{ color: "#fff", fontWeight: "bold" }}
+            >
+              Anterior
+            </Button>
+            <Text style={{ color: "#fff", marginHorizontal: 10 }}>
+              Página {pagina} de {totalPaginas}
+            </Text>
+            <Button
+              mode="outlined"
+              disabled={pagina === totalPaginas}
+              onPress={() => setPagina(pagina + 1)}
+              style={styles.pageBtn}
+              labelStyle={{ color: "#fff", fontWeight: "bold" }}
+            >
+              Próxima
+            </Button>
+          </View>
+        }
       />
 
       <Button
@@ -109,5 +172,16 @@ const styles = StyleSheet.create({
   button: {
     backgroundColor: "#FFA500",
     marginTop: 10,
+  },
+  pagination: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  pageBtn: {
+    borderColor: "#FFA500",
+    borderWidth: 1,
+    marginHorizontal: 5,
   },
 });

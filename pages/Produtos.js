@@ -1,146 +1,117 @@
-import React, { useState } from "react";
-import { View, StyleSheet, FlatList, Image, Alert } from "react-native";
-import { Button, Card, IconButton, Text } from "react-native-paper";
+import React, { useState, useEffect } from "react";
+import { View, StyleSheet, FlatList, Image, Alert, TouchableOpacity } from "react-native";
+import { Button, Card, FAB, Text } from "react-native-paper";
+import Icon from "react-native-vector-icons/MaterialCommunityIcons";
+import * as db from "../db";
 
 export default function Produtos({ navigation }) {
-  const [produtos, setProdutos] = useState([
-    {
-      id: "1",
-      nome: "Pizza de Calabresa",
-      imagem: "https://i.ibb.co/t4bJjmr/pizza.jpg",
-    },
-    {
-      id: "2",
-      nome: "Hambúrguer Artesanal",
-      imagem: "https://i.ibb.co/1RBm6Sz/hamburguer.jpg",
-    },
-    {
-      id: "3",
-      nome: "Sushi",
-      imagem: "../assets/comidas/sushi.jpg",
-    },
-    {
-      id: "4",
-      nome: "Pizza de Calabresa",
-      imagem: "https://i.ibb.co/t4bJjmr/pizza.jpg",
-    },
-    {
-      id: "5",
-      nome: "Hambúrguer Artesanal",
-      imagem: "https://i.ibb.co/1RBm6Sz/hamburguer.jpg",
-    },
-    {
-      id: "6",
-      nome: "Sushi",
-      imagem: "../assets/comidas/sushi.jpg",
-    },
-    {
-      id: "7",
-      nome: "Pizza de Calabresa",
-      imagem: "https://i.ibb.co/t4bJjmr/pizza.jpg",
-    },
-    {
-      id: "8",
-      nome: "Hambúrguer Artesanal",
-      imagem: "https://i.ibb.co/1RBm6Sz/hamburguer.jpg",
-    },
-    {
-      id: "9",
-      nome: "Sushi",
-      imagem: "../assets/comidas/sushi.jpg",
-    },
-  ]);
+  const [produtos, setProdutos] = useState([]);
   const [pagina, setPagina] = useState(1);
   const itensPorPagina = 5;
 
-  const totalPaginas = Math.ceil(produtos.length / itensPorPagina);
+  async function carregarProdutos() {
+    const lista = await db.select();
+    setProdutos(lista);
+  }
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener("focus", carregarProdutos);
+    return unsubscribe;
+  }, [navigation]);
+
+  const totalPaginas = Math.max(1, Math.ceil(produtos.length / itensPorPagina));
   const produtosPaginados = produtos.slice(
     (pagina - 1) * itensPorPagina,
     pagina * itensPorPagina
   );
 
-  const excluirProduto = (id) => {
-    Alert.alert("Confirmar exclusão", "Deseja realmente excluir este produto?", [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Excluir",
-        style: "destructive",
-        onPress: () => setProdutos(produtos.filter((p) => p.id !== id)),
-      },
-    ]);
+  const adicionarAoCarrinho = async (id) => {
+    try {
+      await db.addToCart(id);
+      Alert.alert("Carrinho", "Produto adicionado ao carrinho!");
+    } catch (e) {
+      Alert.alert("Erro", "Não foi possível adicionar ao carrinho.");
+    }
   };
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>🍽️ Cardápio</Text>
-
       <FlatList
         data={produtosPaginados}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
-          <Card style={styles.card}>
-            <Image source={{ uri: item.imagem }} style={styles.imagem} />
-            <Card.Title
-              title={item.nome}
-              titleStyle={{ color: "#fff" }}
-              right={() => (
-                <View style={{ flexDirection: "row" }}>
-                  <IconButton
-                    icon="pencil"
-                    iconColor="#FFA500"
-                    onPress={() =>
-                      navigation.navigate("AdicionarProduto", {
-                        produtos,
-                        setProdutos,
-                        editar: item,
-                      })
-                    }
+          <TouchableOpacity
+            onPress={() => navigation.navigate("ProdutoDetalhe", { produto: item })}
+          >
+            <Card style={styles.card}>
+              <Image source={{ uri: item.imagem }} style={styles.imagem} />
+              <Card.Title
+                title={item.nome}
+                titleStyle={{ color: "#fff" }}
+                subtitle={`R$ ${Number(item.preco).toFixed(2)}`}
+                subtitleStyle={{ color: "#FFA500" }}
+                right={() => (
+                  <Icon.Button
+                    name="cart-plus"
+                    backgroundColor="transparent"
+                    underlayColor="transparent"
+                    color="#FFA500"
+                    size={28}
+                    onPress={() => adicionarAoCarrinho(item.id)}
                   />
-                  <IconButton
-                    icon="delete"
-                    iconColor="red"
-                    onPress={() => excluirProduto(item.id)}
-                  />
-                </View>
-              )}
-            />
-          </Card>
+                )}
+              />
+            </Card>
+          </TouchableOpacity>
         )}
         ListFooterComponent={
-          <View style={styles.pagination}>
-            <Button
-              mode="outlined"
-              disabled={pagina === 1}
-              onPress={() => setPagina(pagina - 1)}
-              style={styles.pageBtn}
-              labelStyle={{ color: "#fff", fontWeight: "bold" }}
-            >
-              Anterior
-            </Button>
-            <Text style={{ color: "#fff", marginHorizontal: 10 }}>
-              Página {pagina} de {totalPaginas}
-            </Text>
-            <Button
-              mode="outlined"
-              disabled={pagina === totalPaginas}
-              onPress={() => setPagina(pagina + 1)}
-              style={styles.pageBtn}
-              labelStyle={{ color: "#fff", fontWeight: "bold" }}
-            >
-              Próxima
-            </Button>
-          </View>
+          totalPaginas > 1 && (
+            <View style={styles.pagination}>
+              <Button
+                mode="outlined"
+                disabled={pagina === 1}
+                onPress={() => setPagina(pagina - 1)}
+                style={styles.pageBtn}
+                labelStyle={{ color: "#fff", fontWeight: "bold" }}
+              >
+                Anterior
+              </Button>
+              <Text style={{ color: "#fff", marginHorizontal: 10 }}>
+                Página {pagina} de {totalPaginas}
+              </Text>
+              <Button
+                mode="outlined"
+                disabled={pagina === totalPaginas}
+                onPress={() => setPagina(pagina + 1)}
+                style={styles.pageBtn}
+                labelStyle={{ color: "#fff", fontWeight: "bold" }}
+              >
+                Próxima
+              </Button>
+            </View>
+          )
+        }
+        ListEmptyComponent={
+          <Text style={{ color: "#fff", textAlign: "center", marginTop: 30 }}>
+            Nenhum produto cadastrado.
+          </Text>
         }
       />
-
       <Button
         mode="contained"
-        onPress={() => navigation.navigate("AdicionarProduto", { produtos, setProdutos })}
+        onPress={() => navigation.navigate("AdicionarProduto")}
         style={styles.button}
         labelStyle={{ color: "#fff", fontWeight: "bold" }}
       >
         ➕ Adicionar Produto
       </Button>
+      <FAB
+        icon="cart"
+        style={styles.fab}
+        color="#FFA500"
+        onPress={() => navigation.navigate("Carrinho")}
+      />
     </View>
   );
 }
@@ -166,7 +137,7 @@ const styles = StyleSheet.create({
   },
   imagem: {
     width: "100%",
-    height: 150,
+    aspectRatio: 1, // quadrada
     resizeMode: "cover",
   },
   button: {
@@ -183,5 +154,12 @@ const styles = StyleSheet.create({
     borderColor: "#FFA500",
     borderWidth: 1,
     marginHorizontal: 5,
+  },
+  fab: {
+    position: "absolute",
+    right: 20,
+    bottom: 30,
+    backgroundColor: "#111",
+    zIndex: 10,
   },
 });

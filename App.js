@@ -10,6 +10,8 @@ import Produtos from "./pages/Produtos";
 import AdicionarProduto from "./pages/AdicionarProduto";
 import Contato from "./pages/Contato";
 import SplashScreen from "./pages/SplashScreen";
+import ProdutoDetalhe from "./pages/ProdutoDetalhe";
+import Carrinho from "./pages/Carrinho";
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -70,6 +72,24 @@ export default function App() {
               headerStyle: { backgroundColor: "#000" },
               headerTintColor: "#FFA500",
               title: "Adicionar Produto",
+            }}
+          />
+          <Stack.Screen
+            name="ProdutoDetalhe"
+            component={ProdutoDetalhe}
+            options={{
+              headerStyle: { backgroundColor: "#000" },
+              headerTintColor: "#FFA500",
+              title: "Detalhes do Produto",
+            }}
+          />
+          <Stack.Screen
+            name="Carrinho"
+            component={Carrinho}
+            options={{
+              headerStyle: { backgroundColor: "#000" },
+              headerTintColor: "#FFA500",
+              title: "Carrinho",
             }}
           />
         </Stack.Navigator>

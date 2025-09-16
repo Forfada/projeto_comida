@@ -2,68 +2,70 @@ import React, { useState, useEffect } from "react";
 import { View, StyleSheet, Image, TouchableOpacity, Text, Alert } from "react-native";
 import { Button, TextInput } from "react-native-paper";
 import * as ImagePicker from "expo-image-picker";
+import * as db from "../db"; // <-- IMPORTA O BANCO
 
 export default function AdicionarProduto({ route, navigation }) {
-  const { produtos, setProdutos, editar } = route.params || {};
-
+  const { editar } = route.params || {};
   const [nome, setNome] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [preco, setPreco] = useState("");
   const [imagem, setImagem] = useState(null);
 
   useEffect(() => {
     if (editar) {
       setNome(editar.nome);
+      setDescricao(editar.descricao || "");
+      setPreco(editar.preco ? String(editar.preco) : "");
       setImagem(editar.imagem);
     }
   }, [editar]);
 
-  
   const escolherImagem = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
       Alert.alert("Permissão necessária", "Conceda acesso à galeria para escolher uma imagem.");
       return;
     }
-
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [4, 3],
       quality: 1,
     });
-
     if (!result.canceled) {
       setImagem(result.assets[0].uri);
     }
   };
 
-  const salvarProduto = () => {
-    if (nome.trim() === "" || !imagem) {
-      Alert.alert("Atenção", "Preencha o nome e escolha uma imagem.");
+  const salvarProduto = async () => {
+    if (nome.trim() === "" || !imagem || preco.trim() === "") {
+      Alert.alert("Atenção", "Preencha o nome, preço e escolha uma imagem.");
+      return;
+    }
+    // Troca vírgula por ponto e remove espaços
+    const precoFormatado = preco.replace(",", ".").replace(/[^0-9.]/g, "");
+    const precoNumero = Number(precoFormatado);
+
+    if (isNaN(precoNumero) || precoNumero <= 0) {
+      Alert.alert("Atenção", "Digite um preço válido maior que zero.");
       return;
     }
 
-    if (editar) {
-      // edita
-      setProdutos(
-        produtos.map((p) =>
-          p.id === editar.id ? { ...p, nome: nome, imagem: imagem } : p
-        )
-      );
-    } else {
-      // adiciona
-      setProdutos([
-        ...produtos,
-        { id: Date.now().toString(), nome: nome, imagem: imagem },
-      ]);
+    try {
+      if (editar) {
+        await db.update(editar.id, nome, descricao, precoNumero, imagem);
+      } else {
+        await db.insert(nome, descricao, precoNumero, imagem);
+      }
+      navigation.goBack();
+    } catch (e) {
+      Alert.alert("Erro", "Não foi possível salvar o produto.");
     }
-
-    navigation.goBack();
   };
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{editar ? "✏️ Editar Produto" : "➕ Novo Produto"}</Text>
-
       <TextInput
         mode="outlined"
         label="Nome do Produto"
@@ -75,26 +77,46 @@ export default function AdicionarProduto({ route, navigation }) {
         }}
         textColor="#fff"
       />
-
-        <TouchableOpacity style={styles.imgPicker} onPress={escolherImagem}>
+      <TextInput
+        mode="outlined"
+        label="Descrição"
+        value={descricao}
+        onChangeText={setDescricao}
+        style={styles.input}
+        theme={{
+          colors: { text: "#fff", placeholder: "#fff", primary: "#FFA500" },
+        }}
+        textColor="#fff"
+      />
+      <TextInput
+        mode="outlined"
+        label="Preço"
+        value={preco}
+        onChangeText={setPreco}
+        keyboardType="decimal-pad"
+        style={styles.input}
+        theme={{
+          colors: { text: "#fff", placeholder: "#fff", primary: "#FFA500" },
+        }}
+        textColor="#fff"
+      />
+      <TouchableOpacity style={styles.imgPicker} onPress={escolherImagem}>
         {imagem ? (
-            <>
+          <>
             <Image source={{ uri: imagem }} style={styles.preview} />
             <Text style={styles.chooseText}>📷 Escolher imagem</Text>
-            </>
+          </>
         ) : (
-            <Text style={styles.chooseText}>📷 Escolher imagem</Text>
+          <Text style={styles.chooseText}>📷 Escolher imagem</Text>
         )}
-        </TouchableOpacity>
-
+      </TouchableOpacity>
       <Button
         mode="contained"
         onPress={salvarProduto}
         style={styles.button}
-        labelStyle={{ text: "#fff",color: "#000", fontWeight: "bold" }}
+        labelStyle={{ text: "#fff", color: "#000", fontWeight: "bold" }}
       >
         {editar ? "Salvar Alterações" : "Adicionar Produto"}
-        
       </Button>
     </View>
   );
@@ -146,5 +168,10 @@ const styles = StyleSheet.create({
   button: {
     backgroundColor: "#FFA500",
     marginTop: 10,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
   },
 });
